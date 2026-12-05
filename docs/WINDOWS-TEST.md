@@ -23,6 +23,14 @@ gh run list --repo 4pdara/androdos-ver.wsl2 --workflow wsl-bundle.yml --limit 1
 gh run download <RUN_ID> --repo 4pdara/androdos-ver.wsl2 --name androdos-wsl-bundle --dir C:\AndroDos\bundle
 ```
 
+אם ה-workflow עדיין לא מופיע (GitHub מריץ ידנית רק workflow שקיים גם בענף
+הראשי), מורידים את שלושת ה-artifacts של הריצות האחרונות (`wsl-android-kernel`,
+`wsl-android-rootfs`, `wsl-android-images`) ומרכיבים את ה-bundle מקומית:
+
+```powershell
+python scripts\wsl-bundle.py --kernel <kernel-dir> --rootfs <rootfs-dir> --images <images-dir> --output C:\AndroDos\bundle
+```
+
 ## 2. התקנה (C7)
 
 ב-PowerShell רגיל (לא כמנהל):

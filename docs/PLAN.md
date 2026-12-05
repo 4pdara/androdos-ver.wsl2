@@ -201,6 +201,25 @@ rootfs. A local rootfs build on 5 December 2026 produced the following:
 **Not verified:** a window in WSLg, the 1x1 fix, the nested fallback, a click,
 and Hebrew typing.
 
+CI on 5 December 2026:
+
+- `tests.yml` passed (run 47572185186 at `0b1fde7`): the Python unit tests and
+  all 18 pwsh checks.
+- `wsl-rootfs.yml` with the session user and overlay passed (run 47572143107 at
+  `53c96ad`):
+  - 430 packages, overlay of 5 files
+  - patched `hardware_manager.py` with the same SHA-256 as the local build
+  - `rootfs_sha256` `71adfecc3ffba23b0262bc7f382e51ac5e692b29cae50a80631cebabcd6df087`,
+    313,578,401 bytes
+- `wsl-images.yml` (run 47571970337) passed.
+- `wsl-kernel.yml` (run 47571970307) passed:
+  - kernel release `6.18.64.1-microsoft-standard-WSL2+`, 16,212,992 bytes
+  - SHA-256 `cecd02403b5d4e53f1538f55f7348dde7a4aa24cd79714dfc5f9b5bd7bd2ca27`
+
+The kernel source and config did not change, but the bzImage hash differs from
+the C1 run. The build is not reproducible bit for bit (build time and host are
+embedded), so the bundle pins the hash of the exact file it ships.
+
 ## C5 status
 
 - Network: after every boot, `post-boot` adds the eth0 connected route and the
@@ -256,6 +275,9 @@ Output is one JSON object. Exit codes: 0 ok, 2 usage, 3 engine not installed,
 checks each against its `report.json`, adds the Windows scripts, and writes
 `bundle.json` with sizes and SHA-256. Workflow `wsl-bundle.yml` (manual) builds
 C1-C3 in one run and uploads the bundle as the `androdos-wsl-bundle` artifact.
+It has not run yet. GitHub only offers manual runs of a workflow that also
+exists on the default branch, so it can run once this branch is merged. Until
+then, run `wsl-bundle.py` locally on the three artifacts.
 
 `windows/Install-AndroDos.ps1 -Bundle <dir>` runs these steps:
 
