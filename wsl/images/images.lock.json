@@ -1,0 +1,26 @@
+{
+  "comment": "Waydroid LineageOS 20 (Android 13) x86_64 images for container track C3. Hashes and sizes come from the official OTA index (ota.waydro.id) and are checked after download. MAINLINE vendor is the variant for mainline (non-Halium) kernels such as WSL2.",
+  "ota_index": {
+    "system": "https://ota.waydro.id/system/lineage/waydroid_x86_64/VANILLA.json",
+    "vendor": "https://ota.waydro.id/vendor/waydroid_x86_64/MAINLINE.json"
+  },
+  "images": [
+    {
+      "kind": "system",
+      "filename": "lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip",
+      "url": "https://sourceforge.net/projects/waydroid/files/images/system/lineage/waydroid_x86_64/lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip/download",
+      "sha256": "053552725bf4ae25e2d3f7e6f1947203294aa9d73dc17fe1f3abe646e5d3bd8a",
+      "size": 847449341,
+      "image": "system.img"
+    },
+    {
+      "kind": "vendor",
+      "filename": "lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip",
+      "url": "https://sourceforge.net/projects/waydroid/files/images/vendor/waydroid_x86_64/lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip/download",
+      "sha256": "91663c337013145208b6c533d7e1fa2a915a9864ddc8fc56966f40cd759648ac",
+      "size": 189818691,
+      "image": "vendor.img"
+    }
+  ],
+  "install_path": "/usr/share/waydroid-extra/images"
+}

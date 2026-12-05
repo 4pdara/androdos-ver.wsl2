@@ -1,0 +1,26 @@
+name: WSL Android images (container track C3)
+on:
+  push:
+    branches: [main, 'ccr-*', 'codex/*']
+    paths: ['wsl/images/**', 'scripts/wsl-images-fetch.py', '.github/workflows/wsl-images.yml']
+  pull_request:
+    paths: ['wsl/images/**', 'scripts/wsl-images-fetch.py', '.github/workflows/wsl-images.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify the locked Android images
+        run: python3 scripts/wsl-images-fetch.py --check-ota-index --work "$RUNNER_TEMP/wsl-images" --output artifacts/wsl-images
+      - name: Show evidence
+        run: cat artifacts/wsl-images/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wsl-android-images
+          path: artifacts/wsl-images
+          if-no-files-found: error

@@ -1,0 +1,13 @@
+{
+  "base": {"distribution": "ubuntu", "suite": "noble", "mirror": "http://archive.ubuntu.com/ubuntu", "variant": "minbase"},
+  "waydroid": {
+    "repository": "https://repo.waydro.id",
+    "suite": "noble",
+    "signing_key_fingerprint": "7CE0331F71E0A238BB1002D70E406D181DCEE19C",
+    "key_url": "https://repo.waydro.id/waydroid.gpg",
+    "package": "waydroid",
+    "version": "1.6.3",
+    "deb_sha256": "c4e181cb8d53adeb170eba750e8f55091c805ea78cbaf16245591207085768d9"
+  },
+  "packages": ["systemd", "systemd-sysv", "dbus", "iproute2", "iptables", "ca-certificates", "curl", "gnupg", "lxc", "python3", "kmod", "weston"]
+}

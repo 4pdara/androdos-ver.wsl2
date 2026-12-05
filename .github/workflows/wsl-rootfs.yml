@@ -1,0 +1,28 @@
+name: WSL Android container rootfs (container track C2)
+on:
+  push:
+    branches: [main, 'ccr-*', 'codex/*']
+    paths: ['wsl/rootfs/**', 'scripts/wsl-rootfs-build.py', '.github/workflows/wsl-rootfs.yml']
+  pull_request:
+    paths: ['wsl/rootfs/**', 'scripts/wsl-rootfs-build.py', '.github/workflows/wsl-rootfs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install debootstrap
+        run: sudo apt-get update -q && sudo apt-get install -y -q debootstrap gnupg
+      - name: Build the rootfs
+        run: sudo python3 scripts/wsl-rootfs-build.py --work "$RUNNER_TEMP/rootfs-work" --output "$GITHUB_WORKSPACE/artifacts/wsl-rootfs"
+      - name: Show build evidence
+        run: cat artifacts/wsl-rootfs/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wsl-android-rootfs
+          path: artifacts/wsl-rootfs
+          if-no-files-found: error
