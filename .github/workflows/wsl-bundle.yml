@@ -1,0 +1,40 @@
+name: WSL engine bundle (container track C7)
+# Builds C1-C3 in this run and assembles the bundle that
+# windows/Install-AndroDos.ps1 installs. Manual only: the bundle is large.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    uses: ./.github/workflows/wsl-kernel.yml
+  rootfs:
+    uses: ./.github/workflows/wsl-rootfs.yml
+  images:
+    uses: ./.github/workflows/wsl-images.yml
+  bundle:
+    needs: [kernel, rootfs, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wsl-android-kernel
+          path: ${{ runner.temp }}/kernel
+      - uses: actions/download-artifact@v4
+        with:
+          name: wsl-android-rootfs
+          path: ${{ runner.temp }}/rootfs
+      - uses: actions/download-artifact@v4
+        with:
+          name: wsl-android-images
+          path: ${{ runner.temp }}/images
+      - name: Assemble and verify
+        run: python3 scripts/wsl-bundle.py --kernel "$RUNNER_TEMP/kernel" --rootfs "$RUNNER_TEMP/rootfs" --images "$RUNNER_TEMP/images" --output artifacts/androdos-wsl-bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: androdos-wsl-bundle
+          path: artifacts/androdos-wsl-bundle
+          if-no-files-found: error
+          compression-level: 0

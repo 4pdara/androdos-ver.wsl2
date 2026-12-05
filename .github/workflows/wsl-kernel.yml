@@ -6,6 +6,7 @@ on:
   pull_request:
     paths: ['wsl/kernel/**', 'scripts/wsl-kernel-build.py', '.github/workflows/wsl-kernel.yml']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

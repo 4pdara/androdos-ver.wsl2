@@ -1,0 +1,19 @@
+name: Tests (controller, bundle, Windows scripts)
+on:
+  push:
+    branches: [main, 'ccr-*', 'codex/*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: androdos-session and wsl-bundle unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Windows script tests (pwsh)
+        shell: pwsh
+        run: ./tests/windows/AndroDos.Wsl.Tests.ps1

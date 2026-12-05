@@ -6,6 +6,7 @@ on:
   pull_request:
     paths: ['wsl/rootfs/**', 'scripts/wsl-rootfs-build.py', '.github/workflows/wsl-rootfs.yml']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
