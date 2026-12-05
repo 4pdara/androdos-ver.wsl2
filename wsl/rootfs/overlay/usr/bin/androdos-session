@@ -1,0 +1,3 @@
+#!/bin/sh
+# AndroDos container control (see /usr/lib/androdos/androdos_session.py).
+exec /usr/bin/python3 -I /usr/lib/androdos/androdos_session.py "$@"

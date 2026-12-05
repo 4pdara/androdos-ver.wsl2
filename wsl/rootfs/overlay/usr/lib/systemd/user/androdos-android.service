@@ -1,0 +1,13 @@
+# AndroDos: the Waydroid session of the `androdos` user (uid 1000, the owner
+# of WSLg's runtime directory). Started and stopped by androdos-session.
+[Unit]
+Description=AndroDos Android session (Waydroid)
+After=androdos-weston.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/androdos/session.env
+ExecStart=/usr/bin/waydroid session start
+ExecStop=/usr/bin/waydroid session stop
+TimeoutStopSec=30
+Restart=no

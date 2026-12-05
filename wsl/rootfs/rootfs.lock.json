@@ -1,5 +1,10 @@
 {
-  "base": {"distribution": "ubuntu", "suite": "noble", "mirror": "http://archive.ubuntu.com/ubuntu", "variant": "minbase"},
+  "base": {
+    "distribution": "ubuntu",
+    "suite": "noble",
+    "mirror": "http://archive.ubuntu.com/ubuntu",
+    "variant": "minbase"
+  },
   "waydroid": {
     "repository": "https://repo.waydro.id",
     "suite": "noble",
@@ -7,7 +12,27 @@
     "key_url": "https://repo.waydro.id/waydroid.gpg",
     "package": "waydroid",
     "version": "1.6.3",
-    "deb_sha256": "c4e181cb8d53adeb170eba750e8f55091c805ea78cbaf16245591207085768d9"
+    "deb_sha256": "c4e181cb8d53adeb170eba750e8f55091c805ea78cbaf16245591207085768d9",
+    "hardware_manager_sha256": "716ef8425cb1ae16622e5e638089c47bbd57ea62790a66dcd53cb68ecc1dd3e2"
   },
-  "packages": ["systemd", "systemd-sysv", "dbus", "iproute2", "iptables", "ca-certificates", "curl", "gnupg", "lxc", "python3", "kmod", "weston"]
+  "packages": [
+    "systemd",
+    "systemd-sysv",
+    "dbus",
+    "iproute2",
+    "iptables",
+    "ca-certificates",
+    "curl",
+    "gnupg",
+    "lxc",
+    "python3",
+    "kmod",
+    "weston",
+    "dnsmasq-base",
+    "dbus-user-session"
+  ],
+  "session_user": {
+    "name": "androdos",
+    "uid": 1000
+  }
 }

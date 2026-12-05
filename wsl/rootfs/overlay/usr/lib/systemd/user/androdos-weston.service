@@ -1,0 +1,10 @@
+# AndroDos display fallback: a nested Weston window inside WSLg that hosts the
+# whole Android UI, for when direct multi-window rendering fails in WSLg.
+[Unit]
+Description=AndroDos nested compositor (fallback display mode)
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/androdos/weston.env
+ExecStart=/usr/bin/weston $ANDRODOS_WESTON_ARGS
+Restart=no

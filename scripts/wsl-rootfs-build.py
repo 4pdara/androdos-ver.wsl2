@@ -6,8 +6,12 @@ Creates a minimal Ubuntu noble rootfs with debootstrap, adds the Waydroid
 repository with its pinned signing key fingerprint, installs the locked Waydroid
 version after checking the .deb hash, and exports a tar for `wsl --import`.
 The Android system image is not included (C3). Running this needs root on
-Linux. Build evidence only: importing into WSL2 and starting the container are
-separate Windows steps.
+Linux. It also creates the session user `androdos` (uid 1000, the owner of
+WSLg's runtime directory), installs wsl/rootfs/overlay (androdos-session and
+its systemd user units) and patches Waydroid so `suspend_action = none` never
+freezes the container on focus loss; the patched file must match its locked
+hash first. Build evidence only: importing into WSL2 and starting the container
+are separate Windows steps.
 """
 import argparse, hashlib, json, os, shutil, subprocess, tarfile
 from pathlib import Path
@@ -37,6 +41,47 @@ def run(command, log, **kwargs):
 def chroot(root, command, log):
     env = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'DEBIAN_FRONTEND': 'noninteractive', 'LC_ALL': 'C.UTF-8'}
     run(['chroot', str(root)] + command, log, env=env)
+
+
+SUSPEND_OLD = """        else:
+            tools.actions.container_manager.freeze(args)
+"""
+SUSPEND_NEW = """        elif cfg["waydroid"]["suspend_action"] != "none":
+            tools.actions.container_manager.freeze(args)
+        # androdos: suspend_action none keeps the container running; AndroDos
+        # stops the session itself after the last app window closes.
+"""
+
+
+def patch_suspend(root, locked_sha):
+    path = root / 'usr/lib/waydroid/tools/services/hardware_manager.py'
+    require(path.is_file(), 'Waydroid hardware_manager.py not found')
+    require(sha(path) == locked_sha, 'hardware_manager.py differs from the locked Waydroid version')
+    text = path.read_text()
+    require(text.count(SUSPEND_OLD) == 1, 'suspend() body not found in hardware_manager.py')
+    path.write_text(text.replace(SUSPEND_OLD, SUSPEND_NEW))
+    shutil.rmtree(path.parent / '__pycache__', ignore_errors=True)
+    return sha(path)
+
+
+def overlay_files():
+    base = REPO / 'wsl/rootfs/overlay'
+    return base, sorted(p for p in base.rglob('*') if p.is_file() and '__pycache__' not in p.parts)
+
+
+def install_overlay(root):
+    base, files = overlay_files()
+    digest = hashlib.sha256()
+    for source in files:
+        relative = source.relative_to(base).as_posix()
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        mode = 0o755 if os.access(source, os.X_OK) else 0o644
+        os.chmod(target, mode)
+        os.chown(target, 0, 0)
+        digest.update(f'{relative}\0{mode:o}\0{sha(source)}\n'.encode())
+    return digest.hexdigest(), len(files)
 
 
 def main():
@@ -89,6 +134,16 @@ def main():
             debs[0].unlink()
             chroot(root, ['apt-get', 'install', '-y', '-q', '--no-install-recommends', f"{wd['package']}={wd['version']}"], log)
             chroot(root, ['apt-mark', 'hold', wd['package']], log)
+            patched_sha = patch_suspend(root, wd['hardware_manager_sha256'])
+            overlay_sha, overlay_count = install_overlay(root)
+            user = lock['session_user']
+            chroot(root, ['useradd', '--create-home', '--uid', str(user['uid']), '--user-group',
+                          '--shell', '/bin/bash', user['name']], log)
+            # Linger starts the user's systemd manager (and its D-Bus) at boot,
+            # which androdos-session needs for the Waydroid session unit.
+            (root / 'var/lib/systemd/linger').mkdir(parents=True, exist_ok=True)
+            (root / 'var/lib/systemd/linger' / user['name']).touch()
+            chroot(root, ['/usr/bin/androdos-session', '--help'], log)
             chroot(root, ['apt-get', 'clean'], log)
             if build_ca.exists():
                 build_ca.unlink()
@@ -113,6 +168,8 @@ def main():
         'waydroid_version': wd['version'], 'waydroid_deb_sha256': wd['deb_sha256'],
         'packages_sha256': sha(output / 'packages.tsv'), 'package_count': len(installed),
         'build_ca_used': bool(args.build_ca),
+        'overlay_sha256': overlay_sha, 'overlay_files': overlay_count,
+        'hardware_manager_patched_sha256': patched_sha, 'session_user': lock['session_user'],
         'rootfs_sha256': sha(archive), 'rootfs_bytes': archive.stat().st_size,
         'android_image_included': False, 'imported_in_wsl2': False, 'android_container_started': False,
     }
