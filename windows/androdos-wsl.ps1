@@ -57,7 +57,9 @@ function Install-Apk([string]$Apk) {
     if ($result.icon_png_base64) {
         if (-not (Test-Path -LiteralPath $paths.Icons)) { New-Item -ItemType Directory -Force -Path $paths.Icons | Out-Null }
         $icon = Join-Path $paths.Icons ($package + '.ico')
-        [IO.File]::WriteAllBytes($icon, (ConvertTo-IcoBytes ([Convert]::FromBase64String($result.icon_png_base64))))
+        # The app is already installed in Android; a bad icon only costs the shortcut its picture.
+        try { [IO.File]::WriteAllBytes($icon, (ConvertTo-IcoBytes ([Convert]::FromBase64String($result.icon_png_base64)))) }
+        catch { $icon = $null }
     }
     $apps = @(Get-Apps | Where-Object { $_.package -ne $package })
     $old = @(Get-Apps | Where-Object { $_.package -eq $package })
