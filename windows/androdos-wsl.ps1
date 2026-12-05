@@ -8,7 +8,7 @@
 #   launch <package>          open an installed app and wait until it closes (Start menu shortcuts)
 #   open <apk>                double-click handler: install if needed, then launch
 #   uninstall <package|apk>   remove the app and its Start menu shortcut
-#   list | status | doctor | stop | net-check
+#   list | status | doctor | stop | net-check | post-boot
 #   display direct|nested [width height]   window mode (nested is the WSLg fallback)
 #   share <folder> | share --clear         Windows folder shown in Android as Internal storage/Windows
 # Output: one JSON object on stdout. Exit codes: 0 ok, 2 usage, 3 engine not installed, 4 failure.
@@ -142,7 +142,7 @@ switch ($command) {
         }
         Write-Result ([ordered]@{ ok = $true; command = 'share'; result = $result }) 0
     }
-    { $_ -in 'list', 'status', 'doctor', 'stop', 'net-check' } {
+    { $_ -in 'list', 'status', 'doctor', 'stop', 'net-check', 'post-boot' } {
         Write-Result ([ordered]@{ ok = $true; command = $command; result = (Get-SessionResult @($command)) }) 0
     }
     default { Fail "Unknown command: $command" 2 }

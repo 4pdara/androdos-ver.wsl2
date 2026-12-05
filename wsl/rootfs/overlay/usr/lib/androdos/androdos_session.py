@@ -280,6 +280,11 @@ class Session:
             self.host.run(['systemctl', 'start', 'waydroid-container.service'])
             if settings['display'] == 'nested':
                 self.user_systemctl('start', WESTON_UNIT)
+                socket_deadline = self.host.now() + 20
+                while not self.exists(USER_RUNTIME + '/' + NESTED_SOCKET):
+                    if self.host.now() > socket_deadline:
+                        raise Failure('the nested Weston window did not start (%s)' % WESTON_UNIT)
+                    self.host.sleep(0.5)
             self.user_systemctl('start', ANDROID_UNIT)
             deadline = self.host.now() + timeout
             while not self.boot_completed():

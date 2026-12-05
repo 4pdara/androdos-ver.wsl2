@@ -216,6 +216,14 @@ class Lifecycle(Base):
         self.assertTrue(any(c.endswith('ndc network route add 100 eth0 192.168.240.0/24') for c in joined))
         self.assertTrue(any('settings put global hide_error_dialogs 1' in c for c in joined))
 
+    def test_nested_waits_for_weston(self):
+        self.session.configure(display='nested')
+        with self.assertRaises(S.Failure) as caught:
+            self.session.start()
+        self.assertIn('Weston', str(caught.exception))
+        self.put(S.USER_RUNTIME + '/' + S.NESTED_SOCKET, '')
+        self.assertTrue(self.session.start()['boot_completed'])
+
     def test_start_requires_wslg(self):
         os.unlink(Path(self.root) / S.WSLG_SOCKET.lstrip('/'))
         with self.assertRaises(S.Failure):

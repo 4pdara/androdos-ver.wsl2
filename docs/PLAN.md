@@ -120,3 +120,170 @@ matched the lock (`vendor.img` SHA-256
 `c49c75c0e703bac7f1495e6db0e9232390a6539b3d732999dd601c63cb01bdd3`). Workflow
 `wsl-images.yml` fetches both images in CI. Booting to
 `sys.boot_completed=1` needs real WSL2 and is not verified.
+
+## Design notes for C4-C7 (from Waydroid 1.6.3 and its LineageOS 20 sources)
+
+Read before writing the code, not yet confirmed on WSL2:
+
+- `waydroid session start` binds the Wayland socket only if the session user
+  owns it. WSLg's runtime directory belongs to uid 1000, so the distro now has
+  a session user `androdos` with uid 1000, and the session runs as its systemd
+  user service. Root keeps running the container (`waydroid-container.service`).
+- Persistent Android properties go into `[properties]` of
+  `/var/lib/waydroid/waydroid.cfg`, then `waydroid upgrade --offline`
+  regenerates `waydroid_base.prop`.
+- `waydroid shell` drops the exit code of the command, so the controller calls
+  `lxc-attach` itself.
+- Waydroid's hwcomposer paints each window's background as a 1x1 buffer that
+  `wp_viewporter` stretches. This is our hypothesis for the 1x1 window in WSLg.
+  `persist.waydroid.no_background_subsurface=true` turns that buffer off.
+- Waydroid sends raw evdev key codes. Android maps them with its own keyboard
+  layout, not with the Windows layout. Waydroid's framework patch registers its
+  keyboard as `vendor:1,product:1`. Android reads layouts for it from
+  `/data/system/input-manager-state.xml` once, at boot. AOSP 13 ships
+  `keyboard_layout_hebrew`. Ctrl+Space switches layouts inside Android.
+- Community reports in [WayDroid-Windows](https://github.com/gfnord/WayDroid-Windows)
+  (no license, so we use the reported facts and not its code):
+  - Android gets no default route. It must be added through `ndc` into netd's
+    table.
+  - The container freezes when its window loses focus.
+  - An app-error dialog brings down system_server
+    (`settings put global hide_error_dialogs 1`).
+  - A tmpfs on `/mnt/shared_memory` turns every WSLg window black.
+  - WSL shuts the VM down about 60 seconds after the last `wsl.exe` client exits.
+
+## C4 status
+
+`androdos-session` (`wsl/rootfs/overlay/usr/lib/androdos/androdos_session.py`,
+installed as `/usr/bin/androdos-session`) runs the display setup. It has two
+modes:
+
+- `direct` (default): Waydroid multi-window, so each app gets its own WSLg
+  window. It sets `persist.waydroid.multi_windows=true`, sets
+  `no_background_subsurface=true` for the 1x1 problem, and allows an optional
+  fixed `persist.waydroid.width/height`.
+- `nested` (fallback): one `weston --backend=wayland --shell=kiosk` window
+  inside WSLg (user unit `androdos-weston.service`) that shows the full Android
+  UI.
+
+Hebrew: `setup` and `keyboard` write English (US) and Hebrew layouts for
+Waydroid's keyboard. The first one is the current layout, and Ctrl+Space
+switches between them. The installer adds Hebrew when it is in the Windows
+language list.
+
+Waydroid itself gets a build-time patch so that `suspend_action = none` never
+freezes the container. The patch is applied only when `hardware_manager.py`
+matches its locked hash. AndroDos stops the session itself after the last app
+closes: `launch --wait` blocks while the app has a task, and when it ends,
+`stop-if-idle` stops Android if no other launcher is waiting.
+
+Unit tests (`tests/test_androdos_session.py`, 24 cases with a fake host) cover
+the following:
+
+- the binary-manifest parser (also checked against the real Markor 2026.10.0
+  APK from F-Droid)
+- `waydroid.cfg` editing
+- the keyboard state merge
+- the netd route fix
+- the launch/close/idle cycle
+
+The suite also passes with the distro's own Python 3.12 inside the built
+rootfs. A local rootfs build on 5 December 2026 produced the following:
+
+- 430 packages; `dnsmasq-base` and `dbus-user-session` were already pulled in
+  through dependencies.
+- The `androdos` user (uid 1000), linger, the overlay (6 files) and the patched
+  `hardware_manager.py` (SHA-256
+  `3767e772f49df0018da51b4b145667766a6dc7b10664f82506219d5dcaa3cb70`).
+- `androdos-session doctor` inside the chroot passed every check that does not
+  need WSL.
+
+**Not verified:** a window in WSLg, the 1x1 fix, the nested fallback, a click,
+and Hebrew typing.
+
+## C5 status
+
+- Network: after every boot, `post-boot` adds the eth0 connected route and the
+  default route through `ndc` into netd's network and makes that network the
+  default. It also hides app-error dialogs. `net-check` pings an IP address
+  and a host name from inside Android.
+- Shared folder: `share --windows-path` bind-mounts a Windows folder into
+  Android storage as `Internal storage/Windows`, starting from the next start.
+  Windows drives are mounted with uid 1000 and gid 1023 (`media_rw`) so that
+  Android's media provider can write.
+- Persistence: Android data lives in the distro's ext4 disk
+  (`/home/androdos/.local/share/androdos/waydroid/data`). It is kept out of
+  `~/.local/share/applications`, so WSLg does not add a second Start menu entry
+  for each app, one that would launch as root.
+
+**Not verified:** HTTPS from an app, the shared folder, and data surviving a
+restart.
+
+## C6 status
+
+`windows/androdos-wsl.ps1` is called the same way as the Gesher adapter
+(`powershell.exe -File androdos-wsl.ps1 install <apk>` and `<apk> --window`),
+plus these commands:
+
+- `launch <package>`, `open <apk>`, `uninstall`
+- `list`, `status`, `doctor`, `stop`, `net-check`
+- `display direct|nested`, `share`
+
+An install does the following:
+
+1. Copies the APK into Android's data.
+2. Runs `pm install -r`.
+3. Reads the package from the binary manifest and the label from
+   `waydroid app list`.
+4. Writes the Android icon as an `.ico` that wraps the PNG.
+5. Creates a Start menu shortcut under `Programs\AndroDos`, which runs
+   `launch <package>` hidden.
+
+Output is one JSON object. Exit codes: 0 ok, 2 usage, 3 engine not installed,
+4 failure. The pwsh tests (`tests/windows/AndroDos.Wsl.Tests.ps1`) cover:
+
+- parsing every script, and keeping the scripts ASCII for Windows PowerShell 5.1
+- `.wslconfig` editing
+- the `.ico` writer
+- shortcut names in Hebrew
+- reading the controller's JSON
+
+**Not verified:** Markor installed and opened from the Start menu on Windows.
+
+## C7 status
+
+`scripts/wsl-bundle.py` assembles the bundle. It takes the C1-C3 outputs,
+checks each against its `report.json`, adds the Windows scripts, and writes
+`bundle.json` with sizes and SHA-256. Workflow `wsl-bundle.yml` (manual) builds
+C1-C3 in one run and uploads the bundle as the `androdos-wsl-bundle` artifact.
+
+`windows/Install-AndroDos.ps1 -Bundle <dir>` runs these steps:
+
+1. Checks WSL. When WSL is missing, it runs `wsl --install --no-distribution`
+   as admin and asks for a restart.
+2. Checks every bundle file.
+3. Backs up `.wslconfig` and sets `kernel=`. It refuses to replace another
+   custom kernel without `-Force`, and asks before it does.
+4. Runs `wsl --shutdown`.
+5. Imports the `AndroDos` distro.
+6. Checks that `uname -r` is the AndroDos kernel.
+7. Unpacks the images and runs the first boot (`setup`).
+
+`-AssociateApk` makes a double-click on an APK install and open it.
+
+`windows/Uninstall-AndroDos.ps1` does the following:
+
+1. Unregisters the distro.
+2. Removes the shortcuts and the association.
+3. Restores `.wslconfig`: the backup is copied back only while the kernel line
+   still points to AndroDos.
+4. Runs `wsl --shutdown`.
+
+**Not verified:** install and uninstall on a clean Windows 11.
+
+## What is left (needs the owner's Windows computer)
+
+Everything that could be built and tested on Linux is done. The steps for the
+Windows computer are in [WINDOWS-TEST.md](WINDOWS-TEST.md). The first real run
+decides between the `direct` and `nested` display modes, and shows whether
+`ndc` gives Android working HTTPS.
