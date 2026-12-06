@@ -80,6 +80,25 @@ success): kernel release `6.18.64.1-microsoft-standard-WSL2+`, `bzImage`
 requested option present in the final config.
 Booting it in WSL2 and starting a container are not yet verified.
 
+**Docker Desktop and modules (2026-12-06).** The owner runs Docker Desktop on
+WSL2. With `kernel=` set, WSL does not load Microsoft's module image, and the
+build above left 751 options as `=m` that would never load, among them
+`xt_addrtype`, `xt_conntrack`, `nft_compat`, `nft_ct`, `ip_set`, `ipvlan`,
+`macvlan` and `dummy`, which Docker needs. The build now runs
+`make mod2yesconfig` after `olddefconfig`, re-checks the fragment, and fails if
+any `=m` is left or if an option in `wsl/kernel/docker-required.txt` (63
+options: namespaces, cgroups, overlay, veth/bridge/vxlan/ipvlan/macvlan/dummy,
+iptables legacy and nft, ipset, IPVS, vsock) is not `=y`.
+`wsl-kernel-build.py --check <config>` runs the same checks on any config, and
+`tests/test_wsl_kernel_config.py` covers them. `Install-AndroDos.ps1` warns
+before it touches `.wslconfig` when a `docker-desktop` distro exists.
+CI at `29f8c28`: `wsl-kernel.yml` run 47629339050 success (release
+`6.18.64.1-microsoft-standard-WSL2+`, `bzImage` 34,010,112 bytes, SHA-256
+`43cad73f958fc8def79e48ab5c08fd5c5a51a108326c5ca516122dca21a1d2c1`,
+`modules: 0`, 2,745 options set, all 63 Docker options built in), and
+`tests.yml` run 47629339008 success. Docker on this kernel is not yet verified
+on Windows.
+
 ## Documented fallback: dedicated light VM
 
 If the WSL2 route hits blockers it cannot solve (the custom kernel in
