@@ -91,6 +91,13 @@ $existingKernel = Get-WslConfigKernel $current
 if ($existingKernel -and -not (Test-SameWindowsPath $existingKernel $paths.Kernel) -and -not $Force) {
     throw ".wslconfig already uses another kernel ($existingKernel). Use -Force to replace it; Uninstall-AndroDos.ps1 restores it."
 }
+$docker = Get-DockerWslDistros (Get-WslDistroNames)
+if ($docker.Count -gt 0) {
+    Write-Warning ('Docker Desktop uses WSL2 here (' + ($docker -join ', ') + '). After this step Docker Desktop boots ' +
+        'the AndroDos kernel too, and WSL restarts, which stops Docker and its running containers. The AndroDos kernel ' +
+        'builds in the options Docker needs, but check Docker afterwards (for example: docker run --rm hello-world). ' +
+        'Uninstall-AndroDos.ps1 restores the previous .wslconfig and kernel.')
+}
 Confirm-Step ('AndroDos sets kernel= in ' + $paths.WslConfig + ' (all WSL distros, Docker included, will use it) and restarts WSL, stopping running distros. Continue?')
 Step 'Installing the kernel'
 foreach ($dir in @($paths.Root, (Split-Path $paths.Kernel), $paths.Bin, $paths.Logs)) {

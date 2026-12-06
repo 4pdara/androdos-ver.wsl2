@@ -173,13 +173,24 @@ function Invoke-Wsl {
     } finally { $env:WSL_UTF8 = $previous }
 }
 
-function Test-AndroDosDistro {
+function ConvertFrom-WslListOutput([string]$Text) {
+    # Distro names from `wsl --list --quiet` (one per line, maybe NUL-padded).
+    return @($Text -split "`n" | ForEach-Object { $_.Trim([char]0, ' ', "`r", "`t") } | Where-Object { $_ })
+}
+
+function Get-DockerWslDistros([string[]]$Names) {
+    # Docker Desktop's WSL2 backend runs in these distros; they share the kernel.
+    return @($Names | Where-Object { $_ -match '^docker-desktop(-data)?$' })
+}
+
+function Get-WslDistroNames {
     $result = Invoke-Wsl @('--list', '--quiet')
-    if ($result.ExitCode -ne 0) { return $false }
-    foreach ($line in ($result.Output -split "`n")) {
-        if ($line.Trim([char]0, ' ', "`r", "`t") -eq $script:DistroName) { return $true }
-    }
-    return $false
+    if ($result.ExitCode -ne 0) { return @() }
+    return (ConvertFrom-WslListOutput $result.Output)
+}
+
+function Test-AndroDosDistro {
+    return ((Get-WslDistroNames) -contains $script:DistroName)
 }
 
 function ConvertFrom-SessionOutput([string]$Text) {

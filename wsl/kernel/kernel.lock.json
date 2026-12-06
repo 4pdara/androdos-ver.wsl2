@@ -3,5 +3,6 @@
   "tag": "linux-msft-wsl-6.18.64.1",
   "commit": "4ee82e228f384c4335f6b2048af72d6956f74c21",
   "base_config": "arch/x86/configs/config-wsl",
-  "fragment": "wsl/kernel/androdos-android.config"
+  "fragment": "wsl/kernel/androdos-android.config",
+  "docker_required": "wsl/kernel/docker-required.txt"
 }

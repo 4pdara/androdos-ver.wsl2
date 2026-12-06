@@ -87,5 +87,20 @@ Check 'session output: last JSON line wins over noise' {
 }
 Check 'session output: none' { $null -eq (ConvertFrom-SessionOutput 'wsl: error') }
 
+Check 'wsl --list --quiet parsed, NUL padding and blank lines dropped' {
+    $names = ConvertFrom-WslListOutput "docker-desktop`r`n`0`nUbuntu-24.04 `r`n`r`n"
+    $names.Count -eq 2 -and $names[0] -eq 'docker-desktop' -and $names[1] -eq 'Ubuntu-24.04'
+}
+Check 'Docker Desktop distros detected' {
+    $found = Get-DockerWslDistros @('Ubuntu', 'docker-desktop', 'docker-desktop-data', 'AndroDos', 'my-docker-desktop')
+    $found.Count -eq 2 -and $found -contains 'docker-desktop' -and $found -contains 'docker-desktop-data'
+}
+Check 'no Docker distros' { (Get-DockerWslDistros @('Ubuntu', 'AndroDos')).Count -eq 0 }
+Check 'installer warns about Docker Desktop before changing .wslconfig' {
+    $text = [IO.File]::ReadAllText((Join-Path $repo 'windows/Install-AndroDos.ps1'))
+    $warn = $text.IndexOf('Get-DockerWslDistros'); $write = $text.IndexOf('[IO.File]::WriteAllText($paths.WslConfig')
+    $warn -gt 0 -and $write -gt $warn -and $text.IndexOf('Docker Desktop uses WSL2 here') -gt 0
+}
+
 Write-Host "$($script:count - $script:failures)/$script:count passed"
 if ($script:failures) { exit 1 }
